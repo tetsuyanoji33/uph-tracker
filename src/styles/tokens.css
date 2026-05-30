@@ -1,0 +1,42 @@
+:root {
+  /* Colors — high contrast for warehouse use */
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f5f5f5;
+  --color-fg: #1a1a1a;
+  --color-fg-secondary: #555555;
+  --color-primary: #0066cc;
+  --color-primary-fg: #ffffff;
+  --color-primary-hover: #0052a3;
+  --color-danger: #cc0000;
+  --color-danger-fg: #ffffff;
+  --color-danger-hover: #a30000;
+  --color-success: #008a00;
+  --color-success-fg: #ffffff;
+  --color-warning: #e6a700;
+  --color-border: #cccccc;
+  --color-error: #cc0000;
+
+  /* Spacing scale */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  /* Font sizes */
+  --font-xs: 0.75rem;
+  --font-sm: 0.875rem;
+  --font-md: 1rem;
+  --font-lg: 1.25rem;
+  --font-xl: 1.5rem;
+  --font-2xl: 2rem;
+  --font-3xl: 2.5rem;
+
+  /* Tap targets — minimum 48px for mobile usability */
+  --tap-min: 48px;
+
+  /* Border radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}

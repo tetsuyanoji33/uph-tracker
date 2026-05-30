@@ -40,6 +40,7 @@ export default function HistoryList({ records, onDelete }: HistoryListProps) {
                 <span>{r.quantity}点</span>
                 <span>{r.workers}人</span>
                 <span>{formatHMS(r.elapsedSec)}</span>
+                {r.ordersPerHour != null && <span>{r.ordersPerHour.toFixed(1)}件/時</span>}
                 {r.memo && <span className="history-memo">{r.memo}</span>}
                 <button
                   type="button"

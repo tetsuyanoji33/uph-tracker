@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { round1, calcThroughputPerHour, calcUphPerPerson } from './uph'
+import { round1, calcThroughputPerHour, calcUphPerPerson, calcOrdersPerHour } from './uph'
 
 describe('round1', () => {
   it('184.55 → 184.6', () => {
@@ -58,5 +58,23 @@ describe('calcUphPerPerson', () => {
   it('端数四捨五入の確認: 10点 / 3人 / 100秒', () => {
     // 10 * 3600 / 100 / 3 = 120
     expect(calcUphPerPerson(10, 3, 100)).toBe(120.0)
+  })
+})
+
+describe('calcOrdersPerHour', () => {
+  it('UPH400 / 平均5点 → 80.0 件/時', () => {
+    expect(calcOrdersPerHour(400, 5)).toBe(80.0)
+  })
+
+  it('UPH100 / 平均3点 → 33.3 件/時', () => {
+    expect(calcOrdersPerHour(100, 3)).toBe(33.3)
+  })
+
+  it('UPH250 / 平均1点 → 250.0 件/時', () => {
+    expect(calcOrdersPerHour(250, 1)).toBe(250.0)
+  })
+
+  it('小数の平均注文点数: UPH200 / 平均2.5点 → 80.0', () => {
+    expect(calcOrdersPerHour(200, 2.5)).toBe(80.0)
   })
 })

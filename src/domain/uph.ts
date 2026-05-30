@@ -9,3 +9,7 @@ export function calcThroughputPerHour(quantity: number, elapsedSec: number): num
 export function calcUphPerPerson(quantity: number, workers: number, elapsedSec: number): number {
   return round1(quantity / (elapsedSec / 3600) / workers)
 }
+
+export function calcOrdersPerHour(uphPerPerson: number, avgOrderQuantity: number): number {
+  return round1(uphPerPerson / avgOrderQuantity)
+}

@@ -237,6 +237,28 @@ button {
   font-size: var(--font-sm);
 }
 
+.result-orders {
+  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+}
+
+.result-orders-main {
+  text-align: center;
+  margin-bottom: var(--space-sm);
+}
+
+.result-orders-value {
+  font-size: var(--font-2xl);
+  font-weight: 700;
+  color: var(--color-success);
+}
+
+.result-orders-unit {
+  font-size: var(--font-md);
+  font-weight: 400;
+}
+
 .result-note {
   font-size: var(--font-xs);
   color: var(--color-fg-secondary);

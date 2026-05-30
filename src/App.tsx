@@ -1,7 +1,7 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useStopwatch } from './hooks/useStopwatch'
 import { useRecords } from './hooks/useRecords'
-import { calcThroughputPerHour, calcUphPerPerson } from './domain/uph'
+import { calcThroughputPerHour, calcUphPerPerson, calcOrdersPerHour } from './domain/uph'
 import { validateAll } from './domain/validation'
 import type { MeasurementRecord } from './types'
 import MeasurePanel from './components/MeasurePanel'
@@ -23,7 +23,8 @@ function App() {
   const [quantity, setQuantity] = useState('')
   const [workers, setWorkers] = useState('1')
   const [memo, setMemo] = useState('')
-  const [errors, setErrors] = useState<{ quantity?: string; workers?: string; elapsedSec?: string }>({})
+  const [avgOrderQuantity, setAvgOrderQuantity] = useState('')
+  const [errors, setErrors] = useState<{ quantity?: string; workers?: string; elapsedSec?: string; avgOrderQuantity?: string }>({})
   const [lastResult, setLastResult] = useState<MeasurementRecord | null>(null)
   const [saveError, setSaveError] = useState(false)
 
@@ -40,6 +41,11 @@ function App() {
   const handleWorkersChange = (v: string) => {
     setWorkers(normalizeNumStr(v))
     setErrors((e) => ({ ...e, workers: undefined }))
+  }
+
+  const handleAvgOrderQuantityChange = (v: string) => {
+    setAvgOrderQuantity(normalizeNumStr(v))
+    setErrors((e) => ({ ...e, avgOrderQuantity: undefined }))
   }
 
   const handleStop = useCallback(() => {
@@ -67,11 +73,14 @@ function App() {
   const saveResult = (elapsed: number) => {
     const qNum = parseInt(quantity, 10)
     const wNum = parseInt(workers, 10)
+    const aoqTrimmed = avgOrderQuantity.trim()
+    const aoqNum = aoqTrimmed !== '' ? parseFloat(aoqTrimmed) : undefined
 
     const validation = validateAll(
       isNaN(qNum) ? NaN : qNum,
       isNaN(wNum) ? NaN : wNum,
       elapsed,
+      aoqNum !== undefined ? (isNaN(aoqNum) ? NaN : aoqNum) : undefined,
     )
 
     if (!validation.valid) {
@@ -89,6 +98,7 @@ function App() {
 
     const throughput = calcThroughputPerHour(qNum, elapsed)
     const uph = calcUphPerPerson(qNum, wNum, elapsed)
+    const ordersPerHour = aoqNum !== undefined ? calcOrdersPerHour(uph, aoqNum) : null
     const startedAtISO = new Date(stopwatch.startedAt!).toISOString()
     const endedAtISO = new Date(Date.now()).toISOString()
 
@@ -102,6 +112,8 @@ function App() {
       elapsedSec: elapsed,
       uphPerPerson: uph,
       throughputPerHour: throughput,
+      avgOrderQuantity: aoqNum ?? null,
+      ordersPerHour,
       memo: memo.trim(),
       createdAt: new Date().toISOString(),
     }
@@ -116,6 +128,29 @@ function App() {
     setLastResult(record)
     setErrors({})
   }
+
+  const handleResume = useCallback(() => {
+    stopwatch.resume()
+    setLastResult(null)
+    setErrors({})
+  }, [stopwatch])
+
+  const liveOrdersPerHour = useMemo(() => {
+    if (!lastResult) return null
+    const aoqTrimmed = avgOrderQuantity.trim()
+    if (aoqTrimmed === '') return null
+    const aoqNum = parseFloat(aoqTrimmed)
+    if (!Number.isFinite(aoqNum) || aoqNum <= 0) return null
+    return calcOrdersPerHour(lastResult.uphPerPerson, aoqNum)
+  }, [lastResult, avgOrderQuantity])
+
+  const liveAvgOrderQuantity = useMemo(() => {
+    const aoqTrimmed = avgOrderQuantity.trim()
+    if (aoqTrimmed === '') return null
+    const aoqNum = parseFloat(aoqTrimmed)
+    if (!Number.isFinite(aoqNum) || aoqNum <= 0) return null
+    return aoqNum
+  }, [avgOrderQuantity])
 
   const handleRequestReset = useCallback(() => {
     if (stopwatch.status === 'running') {
@@ -158,6 +193,7 @@ function App() {
         displaySec={stopwatch.status === 'stopped' ? stopwatch.elapsedSec : stopwatch.displaySec}
         onStart={stopwatch.start}
         onStop={handleStop}
+        onResume={handleResume}
         onReset={stopwatch.reset}
         onRequestReset={handleRequestReset}
         taskName={taskName}
@@ -168,6 +204,8 @@ function App() {
         onWorkersChange={handleWorkersChange}
         memo={memo}
         onMemoChange={setMemo}
+        avgOrderQuantity={avgOrderQuantity}
+        onAvgOrderQuantityChange={handleAvgOrderQuantityChange}
         errors={errors}
       />
 
@@ -178,6 +216,8 @@ function App() {
           workers={lastResult.workers}
           elapsedSec={lastResult.elapsedSec}
           quantity={lastResult.quantity}
+          avgOrderQuantity={liveAvgOrderQuantity}
+          ordersPerHour={liveOrdersPerHour}
         />
       )}
 

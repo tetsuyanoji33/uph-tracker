@@ -2,42 +2,34 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 
 export type StopwatchStatus = 'idle' | 'running' | 'stopped'
 
-export interface StopwatchState {
-  status: StopwatchStatus
-  startedAt: number | null
-  endedAt: number | null
-  elapsedSec: number
-  displaySec: number
-}
-
 export function useStopwatch() {
   const [status, setStatus] = useState<StopwatchStatus>('idle')
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [endedAt, setEndedAt] = useState<number | null>(null)
   const [displaySec, setDisplaySec] = useState(0)
-  const rafRef = useRef<number | null>(null)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const startedAtRef = useRef<number | null>(null)
 
-  const updateDisplay = useCallback(() => {
-    if (startedAt === null) return
-    const now = Date.now()
-    setDisplaySec(Math.floor((now - startedAt) / 1000))
-    rafRef.current = requestAnimationFrame(updateDisplay)
-  }, [startedAt])
+  const clearTimer = useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current)
+      intervalRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
-    if (status === 'running' && startedAt !== null) {
-      rafRef.current = requestAnimationFrame(updateDisplay)
+    if (status === 'running' && startedAtRef.current !== null) {
+      const origin = startedAtRef.current
+      intervalRef.current = setInterval(() => {
+        setDisplaySec(Math.floor((Date.now() - origin) / 1000))
+      }, 500)
     }
-    return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current)
-        rafRef.current = null
-      }
-    }
-  }, [status, startedAt, updateDisplay])
+    return clearTimer
+  }, [status, clearTimer])
 
   const start = useCallback(() => {
     const now = Date.now()
+    startedAtRef.current = now
     setStartedAt(now)
     setEndedAt(null)
     setDisplaySec(0)
@@ -45,28 +37,33 @@ export function useStopwatch() {
   }, [])
 
   const stop = useCallback(() => {
+    clearTimer()
     const now = Date.now()
     setEndedAt(now)
     setStatus('stopped')
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
+    if (startedAtRef.current !== null) {
+      setDisplaySec(Math.round((now - startedAtRef.current) / 1000))
     }
-    if (startedAt !== null) {
-      setDisplaySec(Math.round((now - startedAt) / 1000))
-    }
-  }, [startedAt])
+  }, [clearTimer])
+
+  const resume = useCallback(() => {
+    if (startedAtRef.current === null || endedAt === null) return
+    const pausedDuration = Date.now() - endedAt
+    const newStartedAt = startedAtRef.current + pausedDuration
+    startedAtRef.current = newStartedAt
+    setStartedAt(newStartedAt)
+    setEndedAt(null)
+    setStatus('running')
+  }, [endedAt])
 
   const reset = useCallback(() => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
+    clearTimer()
+    startedAtRef.current = null
     setStartedAt(null)
     setEndedAt(null)
     setDisplaySec(0)
     setStatus('idle')
-  }, [])
+  }, [clearTimer])
 
   const elapsedSec = startedAt !== null && endedAt !== null
     ? Math.round((endedAt - startedAt) / 1000)
@@ -80,6 +77,7 @@ export function useStopwatch() {
     displaySec,
     start,
     stop,
+    resume,
     reset,
   }
 }

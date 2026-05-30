@@ -9,6 +9,7 @@ interface MeasurePanelProps {
   displaySec: number
   onStart: () => void
   onStop: () => void
+  onResume: () => void
   onReset: () => void
   taskName: string
   onTaskNameChange: (v: string) => void
@@ -18,7 +19,9 @@ interface MeasurePanelProps {
   onWorkersChange: (v: string) => void
   memo: string
   onMemoChange: (v: string) => void
-  errors: { quantity?: string; workers?: string; elapsedSec?: string }
+  avgOrderQuantity: string
+  onAvgOrderQuantityChange: (v: string) => void
+  errors: { quantity?: string; workers?: string; elapsedSec?: string; avgOrderQuantity?: string }
   onRequestReset: () => void
 }
 
@@ -27,6 +30,7 @@ export default function MeasurePanel({
   displaySec,
   onStart,
   onStop,
+  onResume,
   taskName,
   quantity,
   onQuantityChange,
@@ -35,6 +39,8 @@ export default function MeasurePanel({
   memo,
   onMemoChange,
   onTaskNameChange,
+  avgOrderQuantity,
+  onAvgOrderQuantityChange,
   errors,
   onRequestReset,
 }: MeasurePanelProps) {
@@ -118,6 +124,19 @@ export default function MeasurePanel({
       </div>
 
       <div className="field">
+        <label className="field-label">平均注文点数（任意）</label>
+        <input
+          type="text"
+          inputMode="decimal"
+          className={`field-input ${errors.avgOrderQuantity ? 'input-error' : ''}`}
+          placeholder="1注文あたりの平均点数"
+          value={avgOrderQuantity}
+          onChange={(e) => onAvgOrderQuantityChange(e.target.value)}
+        />
+        {errors.avgOrderQuantity && <p className="error-msg">{errors.avgOrderQuantity}</p>}
+      </div>
+
+      <div className="field">
         <label className="field-label">メモ</label>
         <input
           type="text"
@@ -148,9 +167,14 @@ export default function MeasurePanel({
           </>
         )}
         {status === 'stopped' && (
-          <button type="button" className="btn-secondary btn-large" onClick={onRequestReset}>
-            Reset
-          </button>
+          <>
+            <button type="button" className="btn-primary btn-large" onClick={onResume}>
+              Resume
+            </button>
+            <button type="button" className="btn-secondary btn-large" onClick={onRequestReset}>
+              Reset
+            </button>
+          </>
         )}
       </div>
     </div>

@@ -8,6 +8,8 @@ export interface MeasurementRecord {
   elapsedSec: number;
   uphPerPerson: number;
   throughputPerHour: number;
+  avgOrderQuantity: number | null;
+  ordersPerHour: number | null;
   memo: string;
   createdAt: string;
 }

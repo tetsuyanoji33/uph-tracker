@@ -1,35 +1,40 @@
 import { useState, useCallback, useEffect } from 'react'
 import type { MeasurementRecord } from '../types'
-import { loadRecords, saveRecords } from '../lib/storage'
+import * as recordService from '../services/recordService'
 import { filterToday } from '../lib/time'
 
 export function useRecords() {
   const [records, setRecords] = useState<MeasurementRecord[]>([])
 
   useEffect(() => {
-    setRecords(loadRecords())
+    setRecords(recordService.getRecords())
   }, [])
 
   const todayRecords = filterToday(records)
 
   const addRecord = useCallback((record: MeasurementRecord): boolean => {
-    const updated = [record, ...loadRecords()]
-    const ok = saveRecords(updated)
+    const ok = recordService.createRecord(record)
     if (ok) {
-      setRecords(updated)
+      setRecords(recordService.getRecords())
+    }
+    return ok
+  }, [])
+
+  const updateRecord = useCallback((record: MeasurementRecord): boolean => {
+    const ok = recordService.updateRecord(record)
+    if (ok) {
+      setRecords(recordService.getRecords())
     }
     return ok
   }, [])
 
   const deleteRecord = useCallback((id: string): boolean => {
-    const current = loadRecords()
-    const filtered = current.filter((r) => r.id !== id)
-    const ok = saveRecords(filtered)
+    const ok = recordService.deleteRecord(id)
     if (ok) {
-      setRecords(filtered)
+      setRecords(recordService.getRecords())
     }
     return ok
   }, [])
 
-  return { records, todayRecords, addRecord, deleteRecord }
+  return { records, todayRecords, addRecord, updateRecord, deleteRecord }
 }

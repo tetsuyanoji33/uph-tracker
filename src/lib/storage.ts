@@ -2,7 +2,12 @@ import type { MeasurementRecord } from '../types'
 
 const STORAGE_KEY = 'uph_records'
 
+function isClient(): boolean {
+  return typeof window !== 'undefined'
+}
+
 export function loadRecords(): MeasurementRecord[] {
+  if (!isClient()) return []
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
@@ -15,6 +20,7 @@ export function loadRecords(): MeasurementRecord[] {
 }
 
 export function saveRecords(records: MeasurementRecord[]): boolean {
+  if (!isClient()) return false
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(records))
     return true

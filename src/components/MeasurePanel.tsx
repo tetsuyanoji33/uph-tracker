@@ -10,7 +10,8 @@ interface MeasurePanelProps {
   onStart: () => void
   onStop: () => void
   onResume: () => void
-  onReset: () => void
+  onSave: () => void
+  canSave: boolean
   taskName: string
   onTaskNameChange: (v: string) => void
   quantity: string
@@ -31,6 +32,8 @@ export default function MeasurePanel({
   onStart,
   onStop,
   onResume,
+  onSave,
+  canSave,
   taskName,
   quantity,
   onQuantityChange,
@@ -168,7 +171,16 @@ export default function MeasurePanel({
         )}
         {status === 'stopped' && (
           <>
-            <button type="button" className="btn-primary btn-large" onClick={onResume}>
+            {canSave && (
+              <button type="button" className="btn-primary btn-large" onClick={onSave}>
+                保存
+              </button>
+            )}
+            <button
+              type="button"
+              className={`${canSave ? 'btn-secondary' : 'btn-primary'} btn-large`}
+              onClick={onResume}
+            >
               Resume
             </button>
             <button type="button" className="btn-secondary btn-large" onClick={onRequestReset}>

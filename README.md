@@ -1,73 +1,57 @@
-# React + TypeScript + Vite
+# UPH計測ツール
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+ストップウォッチで作業時間を計測し、**オーダー数 / 受注点数 / 作業者人数**から UPH
+（Units Per Hour）を算出するスマホ向けWEBアプリ。
 
-Currently, two official plugins are available:
+計測記録は端末の localStorage に保存され、当日ぶんが履歴として一覧表示される。
+サーバーへの送信は行わない。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 使い方
 
-## React Compiler
+1. 作業名を選ぶ（ピッキング / 検品 / 梱包 / その他）
+2. **オーダー数**・**受注点数**・**作業者人数**を入力する
+3. 画面下部に固定された **Start** で計測を開始し、作業が終わったら **Stop**
+4. 結果カードに UPH が表示され、当日の履歴に自動保存される
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Resume**：一時停止した計測を再開する（停止していた時間は経過時間に含めない）
+- 保存後に入力値を直すとボタンが **更新** に変わり、履歴を上書きできる（レコードは増えない）
+- 計測時間が8時間を超えた状態で Stop すると、停止し忘れの確認ダイアログが出る
 
-## Expanding the ESLint configuration
+## 算出する指標
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| 指標 | 式 |
+| --- | --- |
+| 1人あたり 点数UPH（主表示） | 受注点数 ÷ (経過秒 / 3600) ÷ 作業者人数 |
+| 1人あたり オーダーUPH | オーダー数 ÷ (経過秒 / 3600) ÷ 作業者人数 |
+| 総処理能力 | 受注点数 ÷ (経過秒 / 3600) |
+| 平均注文点数（自動算出） | 受注点数 ÷ オーダー数 |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+すべて小数第1位に四捨五入する。作業者人数で割る計算は、入力した人数が計測時間中ずっと
+同時稼働していた前提に立つ。
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 開発
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # 開発サーバー (http://localhost:5173)
+npm test         # ドメイン層のユニットテスト (Vitest)
+npm run lint
+npm run build    # 型チェック + 本番ビルド
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 構成
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+React 19 + TypeScript + Vite。UIフレームワークは使わず、素のCSS（`src/styles/tokens.css` の
+デザイントークン）で構成している。
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
 ```
+src/
+  domain/      UPH計算とバリデーション（副作用なし・テスト対象）
+  lib/         localStorage・時刻整形・全角数字の正規化
+  services/    レコードのCRUD
+  hooks/       useStopwatch / useRecords / useMeasurement（画面の状態管理）
+  components/  MeasurePanel（入力）/ TimerBar（下部固定）/ ResultCard / HistoryList
+```
+
+旧バージョンで「平均注文点数」を入力していた時期のレコードは、読み込み時に
+`受注点数 ÷ 平均注文点数` からオーダー数を復元する（`src/lib/storage.ts`）。

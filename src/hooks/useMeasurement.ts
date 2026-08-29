@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { useStopwatch } from './useStopwatch'
 import { useRecords } from './useRecords'
-import { calcThroughputPerHour, calcUphPerPerson, calcOrdersPerHour } from '../domain/uph'
+import { calcThroughputPerHour, calcUphPerPerson, calcAvgOrderQuantity } from '../domain/uph'
 import { validateAll } from '../domain/validation'
 import { normalizeNumStr } from '../lib/normalize'
 import type { MeasurementRecord } from '../types'
@@ -10,9 +10,9 @@ const OVERTIME_SEC = 8 * 3600
 
 export interface MeasurementErrors {
   quantity?: string
+  orders?: string
   workers?: string
   elapsedSec?: string
-  avgOrderQuantity?: string
 }
 
 export interface ConfirmDialogState {
@@ -20,15 +20,22 @@ export interface ConfirmDialogState {
   onConfirm: () => void
 }
 
+function parseIntOrNaN(s: string): number {
+  const trimmed = s.trim()
+  if (trimmed === '') return NaN
+  const n = Number(trimmed)
+  return Number.isFinite(n) ? n : NaN
+}
+
 export function useMeasurement() {
   const stopwatch = useStopwatch()
   const { todayRecords, addRecord, updateRecord, deleteRecord } = useRecords()
 
   const [taskName, setTaskName] = useState('ピッキング')
+  const [orders, setOrders] = useState('')
   const [quantity, setQuantity] = useState('')
   const [workers, setWorkers] = useState('1')
   const [memo, setMemo] = useState('')
-  const [avgOrderQuantity, setAvgOrderQuantity] = useState('')
   const [errors, setErrors] = useState<MeasurementErrors>({})
   const [lastResult, setLastResult] = useState<MeasurementRecord | null>(null)
   const [saveError, setSaveError] = useState(false)
@@ -43,58 +50,31 @@ export function useMeasurement() {
     setErrors((e) => ({ ...e, quantity: undefined }))
   }
 
+  const handleOrdersChange = (v: string) => {
+    setOrders(normalizeNumStr(v))
+    setErrors((e) => ({ ...e, orders: undefined, quantity: undefined }))
+  }
+
   const handleWorkersChange = (v: string) => {
     setWorkers(normalizeNumStr(v))
     setErrors((e) => ({ ...e, workers: undefined }))
   }
 
-  const handleAvgOrderQuantityChange = (v: string) => {
-    const normalized = normalizeNumStr(v)
-    setAvgOrderQuantity(normalized)
-    setErrors((e) => ({ ...e, avgOrderQuantity: undefined }))
-
-    // 保存済みレコードがある場合は対応件数を再計算して履歴にも反映する
-    if (sessionRecordId !== null && lastResult !== null) {
-      const trimmed = normalized.trim()
-      const num = trimmed !== '' ? parseFloat(trimmed) : NaN
-      const isValid = Number.isFinite(num) && num > 0
-      updateRecord({
-        ...lastResult,
-        avgOrderQuantity: isValid ? num : null,
-        ordersPerHour: isValid ? calcOrdersPerHour(lastResult.uphPerPerson, num) : null,
-      })
-    }
-  }
-
   const saveResult = (elapsed: number) => {
-    const qNum = parseInt(quantity, 10)
-    const wNum = parseInt(workers, 10)
-    const aoqTrimmed = avgOrderQuantity.trim()
-    const aoqNum = aoqTrimmed !== '' ? parseFloat(aoqTrimmed) : undefined
+    const qNum = parseIntOrNaN(quantity)
+    const oNum = parseIntOrNaN(orders)
+    const wNum = parseIntOrNaN(workers)
 
-    const validation = validateAll(
-      isNaN(qNum) ? NaN : qNum,
-      isNaN(wNum) ? NaN : wNum,
-      elapsed,
-      aoqNum !== undefined ? (isNaN(aoqNum) ? NaN : aoqNum) : undefined,
-    )
-
+    const validation = validateAll(qNum, oNum, wNum, elapsed)
     if (!validation.valid) {
       setErrors(validation.errors)
       return
     }
 
-    if (quantity !== String(qNum) || workers !== String(wNum)) {
-      setErrors({
-        quantity: quantity !== String(qNum) ? '点数は整数で入力してください' : undefined,
-        workers: workers !== String(wNum) ? '作業人数は整数で入力してください' : undefined,
-      })
-      return
-    }
-
     const throughput = calcThroughputPerHour(qNum, elapsed)
     const uph = calcUphPerPerson(qNum, wNum, elapsed)
-    const ordersPerHour = aoqNum !== undefined ? calcOrdersPerHour(uph, aoqNum) : null
+    const ordersPerHour = calcUphPerPerson(oNum, wNum, elapsed)
+    const avgOrderQuantity = calcAvgOrderQuantity(qNum, oNum)
     const startedAtISO = new Date(stopwatch.startedAt!).toISOString()
     const endedAtISO = new Date(Date.now()).toISOString()
     const isUpdate = sessionRecordId !== null
@@ -103,13 +83,14 @@ export function useMeasurement() {
       id: sessionRecordId ?? crypto.randomUUID(),
       taskName: taskName.trim() || '未設定',
       quantity: qNum,
+      orders: oNum,
       workers: wNum,
       startedAt: startedAtISO,
       endedAt: endedAtISO,
       elapsedSec: elapsed,
       uphPerPerson: uph,
       throughputPerHour: throughput,
-      avgOrderQuantity: aoqNum ?? null,
+      avgOrderQuantity,
       ordersPerHour,
       memo: memo.trim(),
       createdAt: sessionCreatedAt ?? new Date().toISOString(),
@@ -161,7 +142,7 @@ export function useMeasurement() {
     saveResult(elapsed)
   }
 
-  // バリデーションエラーで保存できなかった場合の再保存
+  // 保存できなかった場合の再保存、および保存後に入力を直したときの上書き保存
   const handleSave = () => {
     saveResult(stopwatch.elapsedSec)
   }
@@ -186,7 +167,6 @@ export function useMeasurement() {
       stopwatch.reset()
       clearSession()
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stopwatch])
 
   const handleDeleteRequest = useCallback((id: string) => {
@@ -214,22 +194,25 @@ export function useMeasurement() {
     setConfirmDialog(null)
   }, [])
 
-  const liveOrdersPerHour = useMemo(() => {
-    if (!lastResult) return null
-    const aoqTrimmed = avgOrderQuantity.trim()
-    if (aoqTrimmed === '') return null
-    const aoqNum = parseFloat(aoqTrimmed)
-    if (!Number.isFinite(aoqNum) || aoqNum <= 0) return null
-    return calcOrdersPerHour(lastResult.uphPerPerson, aoqNum)
-  }, [lastResult, avgOrderQuantity])
-
+  // 入力中の値から算出する平均注文点数。計測前でも入力の妥当性確認に使える
   const liveAvgOrderQuantity = useMemo(() => {
-    const aoqTrimmed = avgOrderQuantity.trim()
-    if (aoqTrimmed === '') return null
-    const aoqNum = parseFloat(aoqTrimmed)
-    if (!Number.isFinite(aoqNum) || aoqNum <= 0) return null
-    return aoqNum
-  }, [avgOrderQuantity])
+    const qNum = parseIntOrNaN(quantity)
+    const oNum = parseIntOrNaN(orders)
+    if (!Number.isFinite(qNum) || !Number.isFinite(oNum) || oNum <= 0 || qNum <= 0) return null
+    return calcAvgOrderQuantity(qNum, oNum)
+  }, [quantity, orders])
+
+  // 保存済みレコードと現在の入力がずれていれば上書き保存できるようにする
+  const isDirty = useMemo(() => {
+    if (!lastResult) return true
+    return (
+      parseIntOrNaN(quantity) !== lastResult.quantity ||
+      parseIntOrNaN(orders) !== lastResult.orders ||
+      parseIntOrNaN(workers) !== lastResult.workers ||
+      (taskName.trim() || '未設定') !== lastResult.taskName ||
+      memo.trim() !== lastResult.memo
+    )
+  }, [lastResult, quantity, orders, workers, taskName, memo])
 
   return {
     stopwatch,
@@ -237,23 +220,23 @@ export function useMeasurement() {
 
     taskName,
     setTaskName,
+    orders,
+    handleOrdersChange,
     quantity,
     handleQuantityChange,
     workers,
     handleWorkersChange,
     memo,
     setMemo,
-    avgOrderQuantity,
-    handleAvgOrderQuantityChange,
 
     errors,
     lastResult,
     saveError,
     confirmDialog,
 
-    liveOrdersPerHour,
     liveAvgOrderQuantity,
-    canSave: stopwatch.status === 'stopped' && lastResult === null,
+    canSave: stopwatch.status === 'stopped' && isDirty,
+    isUpdate: lastResult !== null,
 
     handleStart,
     handleSave,

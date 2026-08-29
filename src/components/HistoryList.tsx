@@ -20,9 +20,9 @@ export default function HistoryList({ records, onDelete }: HistoryListProps) {
     <div className="history">
       <div className="history-header">
         <h2>本日の記録（{records.length}件）</h2>
-        <span className="history-avg">平均UPH: {avgUph.toFixed(1)}</span>
+        <span className="history-avg">平均点数UPH: {avgUph.toFixed(1)}</span>
       </div>
-      <p className="history-avg-note">※ 各レコードUPHの単純平均（加重平均ではありません）</p>
+      <p className="history-avg-note">※ 各レコードの点数UPHの単純平均（加重平均ではありません）</p>
       <ul className="history-list">
         {records.map((r) => {
           const time = new Date(r.startedAt).toLocaleTimeString('ja-JP', {
@@ -34,13 +34,14 @@ export default function HistoryList({ records, onDelete }: HistoryListProps) {
               <div className="history-item-top">
                 <span className="history-time">{time}</span>
                 <span className="history-task">{r.taskName}</span>
-                <span className="history-uph">UPH {r.uphPerPerson.toFixed(1)}</span>
+                <span className="history-uph">{r.uphPerPerson.toFixed(1)} 点/時</span>
               </div>
               <div className="history-item-bottom">
+                {r.orders != null && <span>{r.orders}オーダー</span>}
                 <span>{r.quantity}点</span>
                 <span>{r.workers}人</span>
                 <span>{formatHMS(r.elapsedSec)}</span>
-                {r.ordersPerHour != null && <span>{r.ordersPerHour.toFixed(1)}件/時</span>}
+                {r.ordersPerHour != null && <span>{r.ordersPerHour.toFixed(1)}オーダー/時</span>}
                 {r.memo && <span className="history-memo">{r.memo}</span>}
                 <button
                   type="button"

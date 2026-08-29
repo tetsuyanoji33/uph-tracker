@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { round1, calcThroughputPerHour, calcUphPerPerson, calcOrdersPerHour } from './uph'
+import { round1, calcThroughputPerHour, calcUphPerPerson, calcAvgOrderQuantity } from './uph'
 
 describe('round1', () => {
   it('184.55 → 184.6', () => {
@@ -61,20 +61,30 @@ describe('calcUphPerPerson', () => {
   })
 })
 
-describe('calcOrdersPerHour', () => {
-  it('UPH400 / 平均5点 → 80.0 件/時', () => {
-    expect(calcOrdersPerHour(400, 5)).toBe(80.0)
+describe('calcUphPerPerson（オーダーUPHとしての利用）', () => {
+  it('100オーダー / 2人 / 36秒 → 5000.0 オーダー/時', () => {
+    expect(calcUphPerPerson(100, 2, 36)).toBe(5000.0)
   })
 
-  it('UPH100 / 平均3点 → 33.3 件/時', () => {
-    expect(calcOrdersPerHour(100, 3)).toBe(33.3)
+  it('30オーダー / 3人 / 3600秒 → 10.0 オーダー/時', () => {
+    expect(calcUphPerPerson(30, 3, 3600)).toBe(10.0)
+  })
+})
+
+describe('calcAvgOrderQuantity', () => {
+  it('340点 / 100オーダー → 3.4', () => {
+    expect(calcAvgOrderQuantity(340, 100)).toBe(3.4)
   })
 
-  it('UPH250 / 平均1点 → 250.0 件/時', () => {
-    expect(calcOrdersPerHour(250, 1)).toBe(250.0)
+  it('割り切れないケース: 100点 / 3オーダー → 33.3', () => {
+    expect(calcAvgOrderQuantity(100, 3)).toBe(33.3)
   })
 
-  it('小数の平均注文点数: UPH200 / 平均2.5点 → 80.0', () => {
-    expect(calcOrdersPerHour(200, 2.5)).toBe(80.0)
+  it('1オーダー1点 → 1.0', () => {
+    expect(calcAvgOrderQuantity(50, 50)).toBe(1.0)
+  })
+
+  it('丸め境界: 35点 / 100オーダー → 0.4', () => {
+    expect(calcAvgOrderQuantity(35, 100)).toBe(0.4)
   })
 })

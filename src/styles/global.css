@@ -26,7 +26,8 @@ body {
   max-width: 480px;
   margin: 0 auto;
   padding: var(--space-md);
-  padding-bottom: calc(var(--space-xl) * 2);
+  /* 画面下部に固定したタイマーバーに内容が隠れないよう余白を取る */
+  padding-bottom: calc(170px + env(safe-area-inset-bottom));
 }
 
 input,
@@ -95,6 +96,12 @@ button {
   text-align: center;
 }
 
+.field-hint {
+  font-size: var(--font-sm);
+  color: var(--color-fg-secondary);
+  margin-top: var(--space-xs);
+}
+
 /* Task templates */
 .task-templates {
   display: flex;
@@ -151,21 +158,38 @@ button {
   border-color: var(--color-primary);
 }
 
-/* Timer */
+/* Timer bar — 計測中もスクロールせず操作できるよう画面下部に固定する */
+.timer-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--color-bg);
+  border-top: 2px solid var(--color-border);
+  padding: var(--space-sm) var(--space-md);
+  padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
+}
+
 .timer-display {
   text-align: center;
-  font-size: var(--font-3xl);
+  font-size: var(--font-2xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  padding: var(--space-lg) 0;
+  padding: var(--space-xs) 0 var(--space-sm);
   letter-spacing: 2px;
+}
+
+.timer-display.running {
+  color: var(--color-danger);
 }
 
 /* Action buttons */
 .action-buttons {
   display: flex;
   gap: var(--space-md);
-  margin-bottom: var(--space-lg);
 }
 
 .btn-large {
@@ -225,6 +249,12 @@ button {
   color: var(--color-primary);
 }
 
+.result-unit {
+  font-size: var(--font-md);
+  color: var(--color-fg-secondary);
+  margin-left: var(--space-xs);
+}
+
 .result-details {
   border-top: 1px solid var(--color-border);
   padding-top: var(--space-sm);
@@ -239,8 +269,8 @@ button {
 
 .result-orders {
   border-top: 1px solid var(--color-border);
-  margin-top: var(--space-sm);
   padding-top: var(--space-sm);
+  margin-bottom: var(--space-sm);
 }
 
 .result-orders-main {

@@ -1,14 +1,11 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback } from 'react'
 import type { MeasurementRecord } from '../types'
 import * as recordService from '../services/recordService'
 import { filterToday } from '../lib/time'
 
 export function useRecords() {
-  const [records, setRecords] = useState<MeasurementRecord[]>([])
-
-  useEffect(() => {
-    setRecords(recordService.getRecords())
-  }, [])
+  // localStorage の読み出しは同期的なので初期化時に一度だけ行う
+  const [records, setRecords] = useState<MeasurementRecord[]>(() => recordService.getRecords())
 
   const todayRecords = filterToday(records)
 

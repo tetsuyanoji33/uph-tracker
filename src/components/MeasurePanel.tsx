@@ -1,51 +1,35 @@
 import { useState } from 'react'
-import type { StopwatchStatus } from '../hooks/useStopwatch'
-import { formatHMS } from '../lib/time'
 
 const TASK_TEMPLATES = ['ピッキング', '検品', '梱包', 'その他']
 
 interface MeasurePanelProps {
-  status: StopwatchStatus
-  displaySec: number
-  onStart: () => void
-  onStop: () => void
-  onResume: () => void
-  onSave: () => void
-  canSave: boolean
   taskName: string
   onTaskNameChange: (v: string) => void
+  orders: string
+  onOrdersChange: (v: string) => void
   quantity: string
   onQuantityChange: (v: string) => void
   workers: string
   onWorkersChange: (v: string) => void
   memo: string
   onMemoChange: (v: string) => void
-  avgOrderQuantity: string
-  onAvgOrderQuantityChange: (v: string) => void
-  errors: { quantity?: string; workers?: string; elapsedSec?: string; avgOrderQuantity?: string }
-  onRequestReset: () => void
+  liveAvgOrderQuantity: number | null
+  errors: { quantity?: string; orders?: string; workers?: string }
 }
 
 export default function MeasurePanel({
-  status,
-  displaySec,
-  onStart,
-  onStop,
-  onResume,
-  onSave,
-  canSave,
   taskName,
+  onTaskNameChange,
+  orders,
+  onOrdersChange,
   quantity,
   onQuantityChange,
   workers,
   onWorkersChange,
   memo,
   onMemoChange,
-  onTaskNameChange,
-  avgOrderQuantity,
-  onAvgOrderQuantityChange,
+  liveAvgOrderQuantity,
   errors,
-  onRequestReset,
 }: MeasurePanelProps) {
   const [customTask, setCustomTask] = useState(false)
 
@@ -98,96 +82,63 @@ export default function MeasurePanel({
       </div>
 
       <div className="field">
-        <label className="field-label">点数</label>
+        <label className="field-label" htmlFor="orders">オーダー数</label>
         <input
+          id="orders"
+          type="text"
+          inputMode="numeric"
+          className={`field-input ${errors.orders ? 'input-error' : ''}`}
+          placeholder="処理したオーダー数"
+          value={orders}
+          onChange={(e) => onOrdersChange(e.target.value)}
+        />
+        {errors.orders && <p className="error-msg">{errors.orders}</p>}
+      </div>
+
+      <div className="field">
+        <label className="field-label" htmlFor="quantity">受注点数</label>
+        <input
+          id="quantity"
           type="text"
           inputMode="numeric"
           className={`field-input ${errors.quantity ? 'input-error' : ''}`}
-          placeholder="処理した数量"
+          placeholder="処理した合計点数"
           value={quantity}
           onChange={(e) => onQuantityChange(e.target.value)}
         />
         {errors.quantity && <p className="error-msg">{errors.quantity}</p>}
+        {liveAvgOrderQuantity != null && !errors.quantity && !errors.orders && (
+          <p className="field-hint">平均 {liveAvgOrderQuantity.toFixed(1)} 点/オーダー</p>
+        )}
       </div>
 
       <div className="field">
-        <label className="field-label">作業人数</label>
+        <label className="field-label">作業者人数</label>
         <div className="stepper">
-          <button type="button" className="stepper-btn" onClick={handleWorkersDecrement}>−</button>
+          <button type="button" className="stepper-btn" onClick={handleWorkersDecrement} aria-label="作業者人数を減らす">−</button>
           <input
             type="text"
             inputMode="numeric"
+            aria-label="作業者人数"
             className={`stepper-input ${errors.workers ? 'input-error' : ''}`}
             value={workers}
             onChange={(e) => onWorkersChange(e.target.value)}
           />
-          <button type="button" className="stepper-btn" onClick={handleWorkersIncrement}>＋</button>
+          <button type="button" className="stepper-btn" onClick={handleWorkersIncrement} aria-label="作業者人数を増やす">＋</button>
         </div>
         {errors.workers && <p className="error-msg">{errors.workers}</p>}
       </div>
 
       <div className="field">
-        <label className="field-label">平均注文点数（任意）</label>
+        <label className="field-label" htmlFor="memo">メモ</label>
         <input
-          type="text"
-          inputMode="decimal"
-          className={`field-input ${errors.avgOrderQuantity ? 'input-error' : ''}`}
-          placeholder="1注文あたりの平均点数"
-          value={avgOrderQuantity}
-          onChange={(e) => onAvgOrderQuantityChange(e.target.value)}
-        />
-        {errors.avgOrderQuantity && <p className="error-msg">{errors.avgOrderQuantity}</p>}
-      </div>
-
-      <div className="field">
-        <label className="field-label">メモ</label>
-        <input
+          id="memo"
           type="text"
           className="field-input"
           placeholder="任意"
           value={memo}
           onChange={(e) => onMemoChange(e.target.value)}
         />
-      </div>
-
-      <div className="timer-display">{formatHMS(displaySec)}</div>
-      {errors.elapsedSec && <p className="error-msg center">{errors.elapsedSec}</p>}
-
-      <div className="action-buttons">
-        {status === 'idle' && (
-          <button type="button" className="btn-primary btn-large" onClick={onStart}>
-            Start
-          </button>
-        )}
-        {status === 'running' && (
-          <>
-            <button type="button" className="btn-danger btn-large" onClick={onStop}>
-              Stop
-            </button>
-            <button type="button" className="btn-secondary btn-large" onClick={onRequestReset}>
-              Reset
-            </button>
-          </>
-        )}
-        {status === 'stopped' && (
-          <>
-            {canSave && (
-              <button type="button" className="btn-primary btn-large" onClick={onSave}>
-                保存
-              </button>
-            )}
-            <button
-              type="button"
-              className={`${canSave ? 'btn-secondary' : 'btn-primary'} btn-large`}
-              onClick={onResume}
-            >
-              Resume
-            </button>
-            <button type="button" className="btn-secondary btn-large" onClick={onRequestReset}>
-              Reset
-            </button>
-          </>
-        )}
       </div>
     </div>
   )
